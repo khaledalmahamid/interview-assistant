@@ -3,6 +3,7 @@
   "version": "2.3.0",
   "description": "Minimal macOS and Windows voice assistant for technical interview practice.",
   "author": "Khaled Almahamid",
+  "maintainer": "Khaled Almahamid",
   "keywords": [
     "voice interview practice",
     "technical interview",

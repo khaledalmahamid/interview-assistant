@@ -4,6 +4,8 @@
 
 Interview Assistant is a small Electron desktop application for voice-based technical interview practice. It listens for a spoken question, transcribes meaningful speech, and streams an answer from a provider you configure.
 
+Maintained by Khaled Almahamid.
+
 ## Features
 
 - Groq, Anthropic Claude, and OpenAI answer providers.
@@ -88,4 +90,4 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Please in
 
 ## License
 
-MIT. See [LICENSE](LICENSE). Required inherited copyright and attribution notices remain intact.
+MIT. See [LICENSE](LICENSE). The inherited `pyk-boo` copyright notice remains because substantial portions of the initial Electron renderer and main-process implementation were retained; all current project maintenance and original changes are attributed to Khaled Almahamid.

@@ -10,6 +10,7 @@ test('package metadata and macOS build identity are generic', () => {
   const pkg = JSON.parse(read('package.json'));
   assert.equal(pkg.name, 'interview-assistant');
   assert.equal(pkg.author, 'Khaled Almahamid');
+  assert.equal(pkg.maintainer, 'Khaled Almahamid');
   assert.equal(pkg.license, 'MIT');
   assert.equal(pkg.productName, 'Interview Assistant');
   assert.equal(pkg.appId, 'com.ai.interviewassistant');
