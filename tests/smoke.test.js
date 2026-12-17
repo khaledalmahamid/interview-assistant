@@ -11,8 +11,8 @@ test('package metadata and macOS build identity are generic', () => {
   assert.equal(pkg.name, 'interview-assistant');
   assert.equal(pkg.author, 'Khaled Almahamid');
   assert.equal(pkg.license, 'MIT');
-  assert.equal(pkg.build.productName, 'Interview Assistant');
-  assert.equal(pkg.build.appId, 'com.ai.interviewassistant');
+  assert.equal(pkg.productName, 'Interview Assistant');
+  assert.equal(pkg.appId, 'com.ai.interviewassistant');
   assert.equal(pkg.engines.node, '>=18');
 });
 

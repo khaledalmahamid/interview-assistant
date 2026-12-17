@@ -66,7 +66,7 @@ Credentials are stored in Electron’s encrypted application storage. Preference
 - macOS is the only supported runtime and packaging target.
 - Provider and microphone behavior requires the user’s own API key, permissions, and a consented live practice session; automated tests do not contact providers or record audio.
 - Local builds are unsigned. Public binary distribution additionally requires Apple signing and notarization.
-- Development installs may show transitive npm deprecation warnings from electron-builder’s packaging tree. They are not runtime dependencies and are documented in the release report.
+- macOS packaging uses the audited Electron Packager toolchain. Signing and notarization are not included in local builds.
 
 ## Troubleshooting
 

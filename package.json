@@ -16,9 +16,11 @@
   ],
   "license": "MIT",
   "main": "main.js",
+  "appId": "com.ai.interviewassistant",
+  "productName": "Interview Assistant",
   "scripts": {
     "start": "electron .",
-    "build-mac": "electron-builder --mac",
+    "build-mac": "node scripts/build-mac.js",
     "test": "node --test tests/*.test.js",
     "check": "node --check main.js && node --check preload.js && node --check tests/smoke.test.js && npm test",
     "audit": "npm audit --omit=optional"
@@ -27,36 +29,7 @@
     "node": ">=18"
   },
   "devDependencies": {
-    "electron": "^45.8.1",
-    "electron-builder": "^26.18.0"
-  },
-  "build": {
-    "appId": "com.ai.interviewassistant",
-    "productName": "Interview Assistant",
-    "executableName": "Interview Assistant",
-    "directories": {
-      "output": "dist",
-      "buildResources": "build"
-    },
-    "files": [
-      "main.js",
-      "preload.js",
-      "index.html",
-      "package.json",
-      "build/icon.png"
-    ],
-    "mac": {
-      "icon": "build/icon.icns",
-      "target": [
-        "dmg"
-      ],
-      "category": "public.app-category.productivity",
-      "extendInfo": {
-        "NSMicrophoneUsageDescription": "Microphone access is required for voice transcription."
-      }
-    }
-  },
-  "allowScripts": {
-    "electron@28.3.3": true
+    "@electron/packager": "20.3.1",
+    "electron": "^45.8.1"
   }
 }
