@@ -1,0 +1,56 @@
+{
+  "name": "interview-assistant",
+  "version": "2.3.0",
+  "description": "Minimal macOS voice assistant for technical interview practice.",
+  "author": "pyk-boo",
+  "keywords": [
+    "voice interview practice",
+    "technical interview",
+    "electron",
+    "whisper",
+    "speech-to-text",
+    "llm",
+    "groq",
+    "anthropic",
+    "openai"
+  ],
+  "license": "MIT",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build-mac": "electron-builder --mac"
+  },
+  "devDependencies": {
+    "electron": "^28.3.3",
+    "electron-builder": "^24.0.0"
+  },
+  "build": {
+    "appId": "com.ai.interviewassistant",
+    "productName": "Interview Assistant",
+    "executableName": "Interview Assistant",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "package.json",
+      "build/icon.png"
+    ],
+    "mac": {
+      "icon": "build/icon.icns",
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.productivity",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Microphone access is required for voice transcription."
+      }
+    }
+  },
+  "allowScripts": {
+    "electron@28.3.3": true
+  }
+}

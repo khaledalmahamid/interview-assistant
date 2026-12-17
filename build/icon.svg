@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Padded macOS-style squircle; the outside remains transparent. -->
+  <rect x="64" y="64" width="896" height="896" rx="214" fill="#2B2D31"/>
+  <path d="M512 166c-103 0-187 84-187 187v124c0 103 84 187 187 187s187-84 187-187V353c0-103-84-187-187-187Z" fill="#FFC93C"/>
+  <rect x="447" y="280" width="130" height="270" rx="65" fill="#2B2D31"/>
+  <rect x="399" y="350" width="34" height="130" rx="17" fill="#2B2D31"/>
+  <rect x="591" y="350" width="34" height="130" rx="17" fill="#2B2D31"/>
+  <path d="M260 449v28c0 139 113 252 252 252s252-113 252-252v-28" fill="none" stroke="#D9DADC" stroke-width="48" stroke-linecap="round"/>
+  <path d="M512 729v86M399 815h226" fill="none" stroke="#D9DADC" stroke-width="48" stroke-linecap="round"/>
+  <path d="m790 170 18 47 47 18-47 18-18 47-18-47-47-18 47-18 18-47Z" fill="#FFC93C"/>
+</svg>

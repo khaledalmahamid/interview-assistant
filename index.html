@@ -1,0 +1,1458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<title>Interview Assistant</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{-webkit-user-select:none;user-select:none}
+input,textarea,.msg-text,.ai-text,.msg-body.ai,.msg-body.ai *{-webkit-user-select:text;user-select:text}
+
+:root{
+  --bg:#2B2D31;--surface:#303237;--surface2:#36383E;--surface3:#41434A;
+  --border:#484A50;--border2:#5A5C62;
+  --accent:#FFC93C;--accent-ink:#25262A;--accent-soft:rgba(255,201,60,.14);
+  --green:#76D39B;--red:#F18484;--yellow:#FFC93C;--orange:#F2A65A;
+  --text:#D9DADC;--muted:#95979D;--muted2:#B5B7BB;
+  --mono:'DM Mono',ui-monospace,SFMono-Regular,monospace;--sans:'Manrope',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  --answer-font-size:15px;--app-opacity:1;
+  --r:10px;--r-lg:14px;--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;
+  --ease:180ms ease;--focus:0 0 0 3px rgba(255,201,60,.28);
+}
+html,body{width:100%;height:100%;background:transparent;font-family:var(--sans);color:var(--text);overflow:hidden;font-size:13px}
+#app{width:100%;height:100vh;display:flex;flex-direction:column;background:rgba(43,45,49,var(--app-opacity));border:1px solid var(--border);overflow:hidden}
+::-webkit-scrollbar{width:8px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border2);border:2px solid var(--bg);border-radius:8px}
+
+/* HEADER */
+.header{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;padding:8px 12px;border-bottom:1px solid var(--border);background:var(--surface);-webkit-app-region:drag;flex-shrink:0;gap:var(--space-2)}
+.header-left,.header-center,.header-right{display:flex;align-items:center;gap:8px;-webkit-app-region:no-drag;min-width:0}
+.header-left{justify-self:start}
+.header-center{justify-self:center}
+.header-right{justify-self:end}
+.screen-tabs{display:flex;align-items:center;gap:2px;padding:3px;background:var(--surface2);border:1px solid var(--border);border-radius:9px}
+.screen-tab{height:30px;padding:0 12px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--muted2);font:600 11px var(--sans);cursor:pointer;transition:background var(--ease),color var(--ease),border-color var(--ease)}
+.screen-tab:hover{color:var(--text);background:var(--surface3)}
+.screen-tab.active{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.record-status{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:0 0 auto;transition:background var(--ease);-webkit-app-region:no-drag}
+.record-status.listening{background:var(--green)}
+.record-status.transcribing,.record-status.thinking{background:var(--accent)}
+.record-status.error{background:var(--red)}
+.btn-icon{width:32px;height:32px;border-radius:8px;background:transparent;border:1px solid transparent;color:var(--muted2);font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all var(--ease);-webkit-app-region:no-drag}
+.btn-icon:hover{color:var(--text);border-color:var(--border2);background:var(--surface2)}
+.btn-clear{height:30px;padding:0 9px;display:inline-flex;align-items:center;gap:6px;border-radius:8px;color:var(--red);border:1px solid rgba(241,132,132,.28);background:rgba(241,132,132,.06);font:600 10px var(--sans);cursor:pointer;transition:all var(--ease)}
+.btn-clear:hover{color:#FFD0D0;border-color:var(--red);background:rgba(241,132,132,.16)}
+.btn-icon:focus-visible,.btn-clear:focus-visible,.btn-record:focus-visible,.btn-primary:focus-visible{outline:none;box-shadow:var(--focus)}
+.btn-icon.active{color:var(--accent);border-color:var(--accent);background:var(--accent-soft)}
+
+/* VOICE SESSION */
+#mainScreen,#settingsScreen{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+#mainScreen.hidden,#settingsScreen.hidden,.hidden{display:none!important}
+#settingsPanel{overflow-y:auto;flex:1;padding:18px;display:flex;flex-direction:column;gap:18px;min-height:0}
+.settings-heading{display:flex;align-items:center;gap:10px;font-family:var(--sans);font-size:16px;font-weight:700;letter-spacing:0}
+.settings-section{display:flex;flex-direction:column;gap:8px;padding-bottom:14px;border-bottom:1px solid var(--border)}
+.settings-section:last-of-type{border-bottom:0}
+.provider-keys{display:flex;flex-direction:column;gap:8px}
+.provider-model{display:none}
+.provider-model.active{display:block}
+.field-label{font-size:11px;color:var(--muted2);white-space:nowrap}
+.range-field label{display:flex;align-items:center;justify-content:space-between}.range-field output{color:var(--accent);font:500 10px var(--mono)}
+.range-field input[type=range]{height:18px;padding:0;accent-color:var(--accent);cursor:pointer}
+.check-row{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted2)}
+.check-row input{width:auto}
+.stacked-fields{display:flex;flex-direction:column;gap:6px}
+.field-note{font-size:10px;color:var(--muted);font-family:var(--mono);min-height:12px}
+.optional{font-size:9px;text-transform:none;letter-spacing:0;color:var(--muted2);font-weight:400}
+#chatMessages{flex:1;overflow-y:auto;padding:8px 18px 16px;display:flex;flex-direction:column;gap:8px;min-height:0}
+#chatMessages:empty::before{content:'Your next question will appear here';margin:auto;color:var(--muted);font-size:12px;text-align:center;letter-spacing:.01em}
+.qa-pair{display:flex;flex-direction:column;gap:8px}
+.transcription-hidden .transcribed-msg{display:none}
+.focus-nav{display:flex;align-items:center;justify-content:center;gap:6px;padding:0;color:var(--muted2);font:500 10px var(--sans);flex:0 0 auto}
+.focus-nav button{width:26px;height:30px;padding:0;background:var(--surface2);border:1px solid var(--border);border-radius:7px;color:var(--muted2);cursor:pointer;font:600 12px var(--sans)}
+.focus-nav button:hover:not(:disabled){color:var(--text);border-color:var(--border2);background:var(--surface3)}
+.focus-nav button:disabled{opacity:.35;cursor:default}
+.focus-nav .focus-count{min-width:38px;text-align:center;font-variant-numeric:tabular-nums}
+.focus-mode #chatMessages .qa-pair:not(.focus-visible){display:none}
+[data-window-layout="compact"] #chatMessages{padding:4px 10px 10px}
+[data-window-layout="compact"] .focus-nav{padding-top:3px;padding-bottom:3px}
+.btn-record{width:100%;height:40px;padding:0 15px;background:var(--accent);border:1px solid var(--accent);border-radius:var(--r);color:var(--accent-ink);font-family:var(--sans);font-size:12px;font-weight:700;letter-spacing:0;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:all var(--ease);-webkit-app-region:no-drag}
+.btn-record:hover{background:var(--surface3);transform:translateY(-1px)}
+.btn-record:active{transform:translateY(0)}
+@keyframes micShake{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+.record-icon{font-size:16px;display:inline-block}
+
+/* AUDIO PANE */
+
+/* SHARED FORM */
+.section-label{font-family:var(--mono);font-size:9px;font-weight:600;letter-spacing:0.15em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:6px}
+.section-label::after{content:'';flex:1;height:1px;background:var(--border)}
+.field{display:flex;flex-direction:column;gap:4px}
+label{font-size:11px;color:var(--muted2)}
+input,textarea,select{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);color:var(--text);font-family:var(--mono);font-size:11px;padding:7px 10px;outline:none;resize:none;transition:border-color 0.2s;-webkit-app-region:no-drag}
+input:focus,textarea:focus,select:focus{border-color:var(--accent)}
+input[type=password]{letter-spacing:0.1em}
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:0.5}
+textarea{min-height:68px}
+select{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%234a5168'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;padding-right:26px}
+select option{background:var(--surface2)}
+.divider{height:1px;background:var(--border);margin:2px 0}
+.api-grid{display:flex;flex-direction:column;gap:5px}
+.api-row{display:grid;grid-template-columns:82px 1fr 130px;gap:5px;align-items:center}
+.api-label{font-family:var(--mono);font-size:10px;color:var(--muted2);white-space:nowrap;display:flex;align-items:center;gap:5px}
+.provider-dot{display:inline-block;width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.dot-anthropic{background:#c87941}.dot-openai{background:#10a37f}
+.dot-groq{background:#f55036}
+.key-wrap{position:relative}
+.key-status{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:6px;height:6px;border-radius:50%;background:var(--muted);transition:background 0.3s;pointer-events:none}
+.key-status.active{background:var(--green);box-shadow:none}.key-status.inactive{background:var(--muted)}
+.btn-primary{width:100%;padding:10px;background:var(--accent);color:var(--bg);border:none;border-radius:var(--r);font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:0.06em;cursor:pointer;transition:opacity 0.2s,transform 0.15s}
+.btn-primary:hover{opacity:0.85;transform:translateY(-1px)}.btn-primary:active{transform:translateY(0)}
+
+/* MESSAGES */
+.msg{display:flex;flex-direction:column;gap:4px;animation:fadeUp 0.25s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.msg-body{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:9px 12px;font-size:12px;line-height:1.7;color:var(--text);word-break:break-word}
+.msg-body.ai{font-size:var(--answer-font-size);line-height:1.45}
+.msg-body.ai,.msg-body.ai *{cursor:text}
+.msg-body.transcribed{border-color:rgba(217,218,220,.16);background:var(--surface2);font-style:normal;color:var(--text)}
+.msg-body pre{background:rgba(255,255,255,0.04);border:1px solid var(--border2);border-radius:6px;padding:10px;margin:8px 0;overflow-x:auto;font-family:var(--mono);font-size:11px;line-height:1.5}
+.msg-body code{font-family:var(--mono);font-size:11px;background:rgba(255,255,255,0.06);border-radius:3px;padding:1px 4px;color:var(--accent)}
+.msg-body pre code{background:none;padding:0;color:var(--text)}
+.msg-body.ai p{margin:0 0 6px}.msg-body.ai p:last-child{margin-bottom:0}
+.msg-body.ai ul{margin:0 0 6px;padding-left:20px}.msg-body.ai ul:last-child{margin-bottom:0}
+.msg-body.ai li{padding-left:3px;margin:2px 0}.msg-body.ai .md-heading{display:block;margin:1px 0 5px;color:var(--accent)}
+.response-metrics{margin-top:8px;color:var(--muted);font-size:10px;line-height:1.35;font-family:var(--mono)}
+.thinking-wrap{display:flex;align-items:center;gap:8px;padding:8px 0;color:var(--muted2);font-size:11px}
+.dots{display:flex;gap:4px}
+.dots span{width:5px;height:5px;background:var(--accent);border-radius:50%;animation:dot-bounce 1.2s ease-in-out infinite}
+.dots span:nth-child(2){animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}
+@keyframes dot-bounce{0%,100%{transform:translateY(0);opacity:.3}50%{transform:translateY(-5px);opacity:1}}
+.sys-msg{font-family:var(--mono);font-size:10px;color:var(--muted);text-align:center;padding:3px 0}
+.err-msg{background:rgba(255,95,109,0.08);border:1px solid rgba(255,95,109,0.2);border-radius:var(--r);padding:8px 12px;font-size:11px;color:var(--red)}
+
+/* AUDIO PANE */
+.audio-row{display:flex;align-items:center;gap:6px;padding:8px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r)}
+.audio-row select{flex:1;font-size:11px;padding:4px 8px}
+
+/* Charcoal desk theme */
+.section-label{font-family:var(--sans);font-size:10px;letter-spacing:.04em;text-transform:none;color:var(--muted2);font-weight:700}
+.icon{width:16px;height:16px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.btn-icon .icon{width:15px;height:15px}.record-icon .icon{width:17px;height:17px}
+.screen-tab:focus-visible{outline:none;box-shadow:var(--focus)}
+.section-label::after{background:var(--border)}
+.btn-record{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-family:var(--sans);font-size:12px;font-weight:700;letter-spacing:0;transition:background var(--ease),transform var(--ease),border-color var(--ease)}
+.btn-record:hover{background:#FFD45F;border-color:#FFD45F;transform:translateY(-1px)}
+.btn-record.recording{background:rgba(241,132,132,.12);border-color:var(--red);color:var(--red);animation:none}
+.btn-record.recording .record-icon{animation:micShake .8s ease-in-out infinite}
+.record-icon{font-size:15px}
+.audio-row{padding:10px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r)}
+.field-label,label{font-family:var(--sans);font-size:11px;color:var(--muted2)}
+input,textarea,select{background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--sans);font-size:12px;padding:10px 11px;transition:border-color var(--ease),box-shadow var(--ease);cursor:text}
+input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:var(--focus);outline:none}
+select{cursor:pointer;appearance:none;-webkit-appearance:none;background-color:var(--surface2);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23B5B7BB' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-size:10px 6px;background-position:right 12px center;padding-right:32px}
+select option{background:var(--surface2);color:var(--text)}
+.settings-section{gap:10px;padding-bottom:18px;border-bottom:1px solid var(--border)}
+.settings-section:last-of-type{border-bottom:0}
+.btn-primary{padding:11px;background:var(--accent);color:var(--accent-ink);border-radius:8px;font-family:var(--sans);font-size:12px;font-weight:700;letter-spacing:0;transition:background var(--ease),transform var(--ease)}
+.btn-primary:hover{opacity:1;background:#FFD45F;transform:translateY(-1px)}
+.btn-secondary{padding:9px 11px;background:var(--surface2);color:var(--muted2);border:1px solid var(--border);border-radius:8px;font:600 11px var(--sans);cursor:pointer;transition:background var(--ease),color var(--ease),border-color var(--ease)}
+.btn-secondary:hover{background:var(--surface3);color:var(--text);border-color:var(--border2)}
+.msg{gap:6px}
+.msg-body{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:10px 12px;font-size:13px;line-height:1.65;color:var(--text)}
+.msg-body.ai{border:0;background:transparent;border-radius:0;padding:4px 0}
+.msg-body.transcribed{border-color:rgba(217,218,220,.16);background:var(--surface2);font-style:normal;color:var(--text)}
+.msg-body pre{background:#292B2F;border:1px solid var(--border);border-radius:8px;padding:11px;margin:9px 0;overflow-x:auto;font-family:var(--mono);font-size:11px;line-height:1.55}
+.msg-body code{font-family:var(--mono);font-size:11px;background:rgba(255,201,60,.12);border-radius:4px;padding:2px 4px;color:var(--accent)}
+.msg-body pre code{background:none;padding:0;color:var(--text)}
+.err-msg{background:rgba(241,132,132,.1);border:1px solid rgba(241,132,132,.32);border-radius:var(--r);padding:10px 12px;font-size:12px;color:var(--red)}
+.header .btn-record{width:88px;height:30px;padding:0 9px;font-size:11px;flex:0 0 auto}
+@media (max-width:520px){.header{padding-left:10px;padding-right:10px}.header-left,.header-center,.header-right{gap:4px}.screen-tab{padding-left:8px;padding-right:8px}.header .btn-record{width:68px;padding:0 6px;font-size:10px}.btn-clear{padding-left:7px;padding-right:7px;font-size:9px;gap:4px}}
+@media (max-width:420px){.screen-tab{min-height:28px;padding-left:6px;padding-right:6px;font-size:10px}.header .btn-record{width:62px}.btn-clear{padding-left:5px;padding-right:5px}.btn-clear .icon{width:13px;height:13px}.focus-nav{gap:3px}.focus-nav button{width:22px}.focus-nav .focus-count{min-width:30px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-left">
+    <button class="btn-record" id="btnAutoRecord" aria-label="Start auto answer"><span class="record-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m13 2-8 12h6l-1 8 8-12h-6l1-8Z"/></svg></span><span id="recordLabel">Start</span></button>
+    <span class="record-status idle" id="recordStatus" role="status" aria-label="Idle" title="Idle"></span>
+  </div>
+  <div class="header-center">
+    <div class="focus-nav" id="focusNav" aria-label="Answer navigation">
+      <button id="btnPreviousAnswer" type="button" aria-label="Previous answer">‹</button>
+      <span class="focus-count" id="focusCount">0 / 0</span>
+      <button id="btnNextAnswer" type="button" aria-label="Next answer">›</button>
+    </div>
+  </div>
+  <div class="header-right">
+    <button class="btn-clear" id="btnClearSession" title="Clear chat" aria-label="Clear chat"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7l1-3h4l1 3"/></svg><span>Clear Chat</span></button>
+    <nav class="screen-tabs" aria-label="Application screens" role="tablist">
+      <button class="screen-tab active" id="tabMain" role="tab" aria-selected="true" aria-controls="mainScreen">Main</button>
+      <button class="screen-tab" id="tabSettings" role="tab" aria-selected="false" aria-controls="settingsScreen">Settings</button>
+    </nav>
+  </div>
+</div>
+
+<!-- ══ MAIN SCREEN ══ -->
+<main id="mainScreen">
+  <div id="chatMessages"></div>
+</main>
+
+<!-- ══ SETTINGS SCREEN ══ -->
+<section id="settingsScreen" class="hidden">
+  <div id="settingsPanel">
+    <div class="settings-heading"><span>Settings</span></div>
+    <div class="settings-section">
+      <div class="section-label">AI Configuration</div>
+      <div class="field"><label>Provider</label><select id="answerProvider"><option value="groq">Groq</option><option value="anthropic">Anthropic Claude</option><option value="openai">OpenAI / Codex</option></select></div>
+      <div class="field" id="keyGroqField"><label>API key</label>
+        <div class="key-wrap"><input type="password" id="keyGroq" placeholder="gsk_..." oninput="updateKeyStatus('groq',this.value)"/><span class="key-status inactive" id="ks-groq"></span></div>
+      </div>
+      <div class="field"><label>Model</label>
+        <select id="modelGroq" class="provider-model"><option value="openai/gpt-oss-20b">GPT-OSS 20B</option></select>
+        <select id="modelAnthropic" class="provider-model"><option value="claude-sonnet-5-5">Sonnet 5.5</option><option value="claude-haiku-4-5-20251001">Haiku 4.5</option><option value="claude-opus-5-5">Opus 5.5</option></select>
+        <select id="modelOpenAI" class="provider-model"><option value="gpt-4o-mini">4o-mini</option><option value="gpt-4o">GPT-4o</option></select>
+      </div>
+      <div class="provider-keys"><div class="field" id="keyAnthropicField"><label>API key</label><input type="password" id="keyAnthropic" placeholder="sk-ant-..." oninput="updateKeyStatus('anthropic',this.value)"/></div><div class="field" id="keyOpenAIField"><label>API key</label><input type="password" id="keyOpenAI" placeholder="sk-..." oninput="updateKeyStatus('openai',this.value)"/></div></div>
+    </div>
+    <div class="settings-section">
+      <div class="section-label">Audio Configuration</div>
+      <div class="audio-row"><span class="field-label">Input</span><select id="audioDeviceLive" onchange="config.audioDeviceId=this.value;saveConfig()"></select><button class="btn-icon" id="btnRefreshDevices" title="Refresh audio devices" aria-label="Refresh audio devices"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.9-3L3 11M3 5v6h6M4 13a8 8 0 0 0 14.9 3L21 13M21 19v-6h-6"/></svg></button></div>
+      <div class="field"><label>Transcription language</label><select id="whisperLang"><option value="en" selected>English</option><option value="">Auto-detect</option><option value="ar">Arabic</option><option value="fr">French</option><option value="de">German</option><option value="es">Spanish</option></select></div>
+      <label class="check-row"><input type="checkbox" id="showTranscription"/> Show transcription</label>
+      <div class="field"><label>Silence threshold</label><select id="silenceThresh"><option value="1200">1.2s - faster</option><option value="1800">1.8s - balanced</option><option value="2500" selected>2.5s - complete questions</option></select></div>
+      <label class="check-row"><input type="checkbox" id="diarizeEnabled"/> Separate interviewer and my voice</label>
+      <div id="diarizeDevices" class="stacked-fields" style="display:none"><select id="interviewerDevice" onchange="config.interviewerDeviceId=this.value;saveConfig()"></select><select id="myMicDevice" onchange="config.myMicDeviceId=this.value;saveConfig()"></select><div id="meSpeakingInd" class="field-note"></div></div>
+    </div>
+    <div class="settings-section">
+      <div class="section-label">Window Layout</div>
+      <div class="field"><label for="windowLayout">Layout</label><select id="windowLayout"><option value="vertical">Vertical · narrow and tall</option><option value="horizontal">Horizontal · wider workspace</option><option value="custom">Custom · free resize and position</option><option value="compact">Compact · floating practice view</option></select></div>
+      <div class="field"><label for="windowPosition">Position</label><select id="windowPosition"><option value="top-center">Top center</option><option value="center">Center</option><option value="bottom-center">Bottom center</option><option value="left">Left</option><option value="right">Right</option><option value="custom">Custom</option></select></div>
+      <button class="btn-secondary" id="btnResetWindowLayout" type="button">Reset Window Layout</button>
+    </div>
+    <div class="settings-section">
+      <div class="section-label">Appearance</div>
+      <div class="field range-field"><label for="answerFontSize">Font size <output id="answerFontSizeValue">15px</output></label><input type="range" id="answerFontSize" min="12" max="20" value="15" step="1"/></div>
+      <div class="field range-field"><label for="backgroundOpacity">Background opacity <output id="backgroundOpacityValue">100%</output></label><input type="range" id="backgroundOpacity" min="85" max="100" value="100" step="1"/></div>
+      <div class="field"><label for="answerDisplayMode">Answer display</label><select id="answerDisplayMode"><option value="focus">Focus mode · latest answer</option><option value="history">History mode · all answers</option></select></div>
+      <label class="check-row"><input type="checkbox" id="showResponseTime"/> Show response time</label>
+    </div>
+    <div class="settings-section">
+      <div class="section-label">Personalization <span class="optional">Optional</span></div>
+      <div class="field"><label>Position / Role</label><input type="text" id="position" placeholder="Senior Flutter Developer"/></div>
+      <div class="field"><label>Resume / Experience</label><textarea id="resume" placeholder="Your experience and skills"></textarea></div>
+      <div class="field"><label>AI Instructions</label><textarea id="customPrompt" placeholder="Answering preferences"></textarea></div>
+    </div>
+    <button class="btn-primary" id="btnSaveSettings">Save Settings</button>
+  </div>
+</section>
+
+</div><!-- #app -->
+
+<script>
+// ══════════════════════════════════════════════
+//  CONFIG & STATE
+// ══════════════════════════════════════════════
+let config = {
+  keyGroq:'', keyAnthropic:'', keyOpenAI:'', answerProvider:'groq',
+  modelGroq:'openai/gpt-oss-20b',
+  modelAnthropic:'claude-sonnet-5-5',
+  modelOpenAI:'gpt-4o-mini',
+  position:'', resume:'', customPrompt:'',
+  audioDeviceId:'',
+  diarize: false,
+  interviewerDeviceId:'',
+  myMicDeviceId:'',
+  silenceThresh: 2500,
+  whisperLang: 'en',
+  showTranscription: false,
+  answerDisplayMode: 'focus',
+  answerFontSize: 15,
+  backgroundOpacity: 100,
+  showResponseTime: false
+};
+
+let messages = [], isThinking = false, isListening = false;
+let focusIndex = 0;
+
+// Audio recording state
+let mediaRecorder    = null;
+let currentStream    = null;
+let analyserCtx      = null;
+let analyserNode     = null;
+let silenceInterval  = null;   // setInterval id for silence detection (robust while window hidden)
+let autoMaxTimer     = null;   // hard cap so an auto chunk always flushes
+let isRecordingChunk = false;
+let recordingStopRequested = false;
+let audioQueue       = Promise.resolve();   // auto mode: process chunks one by one, in order
+let listenStarting   = false;  // guard against double Ctrl+Shift+L before isListening is set
+let recordingStats   = null;
+let segmentCounter   = 0;
+const processedSegmentIds = new Set();
+const recentTranscripts = new Map();
+const debugTranscripts = [];
+
+const TECHNICAL_TERMS = /\b(?:flutter|dart|bloc|cubit|solid|clean\s+architecture|dependency\s+injection|rest\s*api|websocket|web\s*sockets?|isolates?|state\s+management|future|stream|async|await|oop|api|testing|architecture|database|sql|algorithm|widget|provider|riverpod)\b/i;
+const REQUEST_START = /^(?:what|why|how|when|where|which|who|can|could|would|should|explain|describe|define|tell\s+me|compare|contrast|walk\s+me|show\s+me|implement|write|debug|design|discuss)\b/i;
+const CASUAL_EXACT = new Set([
+  'hello', 'hi', 'hey', 'thank you', 'thanks', 'you are welcome', 'you re welcome',
+  'okay', 'ok', 'yes', 'no', 'good', 'great', 'got it', 'sounds good', 'no problem',
+  'how can i help you', 'how may i help you'
+]);
+
+function normalizeTranscript(text) {
+  return String(text || '').toLowerCase().replace(/[^\p{L}\p{N}\s]+/gu, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function isMeaningfulInterviewRequest(text) {
+  const normalized = normalizeTranscript(text);
+  if (normalized.length < 3 || CASUAL_EXACT.has(normalized)) return false;
+  const words = normalized.split(' ');
+  const casualPrefix = /^(?:hello|hi|hey|thanks?|thank\s+you|okay|ok|yes|good|great|got\s+it)\b/;
+  const startsCasual = casualPrefix.test(normalized);
+  const hasRequestCue = REQUEST_START.test(normalized) || /\b(?:difference|versus|vs)\b/.test(normalized);
+  if (startsCasual) {
+    const remainder = normalized.replace(casualPrefix, '').trim();
+    if (!remainder || !REQUEST_START.test(remainder)) return false;
+  }
+  if (TECHNICAL_TERMS.test(normalized)) return true;
+  if (hasRequestCue && words.length >= 3) return true;
+  return /\?$/.test(String(text).trim()) && words.length >= 4;
+}
+
+function recordDebugTranscript(text, accepted) {
+  debugTranscripts.push({ text: String(text), accepted, at: Date.now() });
+  if (debugTranscripts.length > 50) debugTranscripts.shift();
+}
+
+// Diarization: a separate monitor on MY mic (voice-activity only) so the app knows
+// when the user is speaking vs the interviewer. The interviewer channel is the one
+// that gets transcribed and answered.
+let myMicStream   = null;
+let myMicCtx      = null;
+let myMicNode     = null;
+let myMicInterval = null;
+let userSpeaking  = false;
+
+// ── DOM refs ──
+const mainScreenEl    = document.getElementById('mainScreen');
+const settingsScreenEl = document.getElementById('settingsScreen');
+const tabMain          = document.getElementById('tabMain');
+const tabSettings      = document.getElementById('tabSettings');
+const chatMessagesEl  = document.getElementById('chatMessages');
+const btnSave         = document.getElementById('btnSaveSettings');
+const btnClearSession = document.getElementById('btnClearSession');
+const windowLayoutEl  = document.getElementById('windowLayout');
+const windowPositionEl = document.getElementById('windowPosition');
+const btnResetWindowLayout = document.getElementById('btnResetWindowLayout');
+const showTranscriptionEl = document.getElementById('showTranscription');
+const answerDisplayModeEl = document.getElementById('answerDisplayMode');
+const answerFontSizeEl = document.getElementById('answerFontSize');
+const answerFontSizeValueEl = document.getElementById('answerFontSizeValue');
+const backgroundOpacityEl = document.getElementById('backgroundOpacity');
+const backgroundOpacityValueEl = document.getElementById('backgroundOpacityValue');
+const showResponseTimeEl = document.getElementById('showResponseTime');
+const recordStatusEl = document.getElementById('recordStatus');
+const focusCountEl = document.getElementById('focusCount');
+const btnPreviousAnswer = document.getElementById('btnPreviousAnswer');
+const btnNextAnswer = document.getElementById('btnNextAnswer');
+const AUTO_ICON = '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m13 2-8 12h6l-1 8 8-12h-6l1-8Z"/></svg>';
+
+// ══════════════════════════════════════════════
+//  INIT — load saved config
+// ══════════════════════════════════════════════
+try {
+  const saved = JSON.parse(localStorage.getItem('ghost-v3') || '{}');
+  const legacyCredentials = {
+    keyGroq: saved.keyGroq || '', keyAnthropic: saved.keyAnthropic || '',
+    keyOpenAI: saved.keyOpenAI || ''
+  };
+  delete saved.keyGroq; delete saved.keyAnthropic; delete saved.keyOpenAI;
+  Object.assign(config, saved);
+  // Migrate the previous implicit auto-detect default to English once. An
+  // explicit later choice of Auto-detect is preserved by the configured flag.
+  if (saved.whisperLangConfigured !== true) {
+    config.whisperLang = 'en';
+    config.whisperLangConfigured = true;
+  }
+  localStorage.setItem('ghost-v3', JSON.stringify(config));
+  if (window.electron?.saveCredentials && Object.values(legacyCredentials).some(Boolean)) {
+    window.electron.saveCredentials(legacyCredentials).catch(() => {});
+  }
+  // Drop outdated Anthropic model ids that no longer exist (would 400).
+  if (['claude-sonnet-4-6', 'claude-opus-4-6'].includes(config.modelAnthropic)) {
+    config.modelAnthropic = 'claude-sonnet-5-5';
+  }
+  const fields = ['keyGroq','keyAnthropic','keyOpenAI','answerProvider','modelGroq',
+    'modelAnthropic','modelOpenAI','position','resume','customPrompt','silenceThresh','whisperLang'];
+  fields.forEach(id => {
+    const el = document.getElementById(id);
+    if (el && config[id] !== undefined) el.value = config[id];
+  });
+  const diarChk = document.getElementById('diarizeEnabled');
+  if (diarChk) diarChk.checked = !!config.diarize;
+  if (showTranscriptionEl) showTranscriptionEl.checked = !!config.showTranscription;
+  applyTranscriptionUI();
+  if (answerDisplayModeEl) answerDisplayModeEl.value = config.answerDisplayMode === 'history' ? 'history' : 'focus';
+  if (answerFontSizeEl) answerFontSizeEl.value = Math.min(20, Math.max(12, Number(config.answerFontSize) || 15));
+  if (backgroundOpacityEl) backgroundOpacityEl.value = Math.min(100, Math.max(85, Number(config.backgroundOpacity) || 100));
+  if (showResponseTimeEl) showResponseTimeEl.checked = !!config.showResponseTime;
+  applyAppearanceUI();
+  applyAnswerDisplay();
+  applyDiarizeUI();
+
+  [['groq','keyGroq'],['anthropic','keyAnthropic'],['openai','keyOpenAI']].forEach(([p, key]) => {
+    if (config[key]) updateKeyStatus(p, config[key]);
+  });
+
+  // Settings: always open on startup so user always sees their keys
+  // User can open the settings screen with the header button
+} catch(e) {}
+
+loadAudioDevices();
+loadSecureCredentials();
+loadProfileDefaults();
+loadWindowLayout();
+
+// ══════════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════════
+function updateKeyStatus(p, v) {
+  const el = document.getElementById('ks-' + p);
+  if (el) el.className = 'key-status ' + (v && v.trim().length > 6 ? 'active' : 'inactive');
+}
+
+function saveConfig() {
+  try {
+    const safeConfig = { ...config };
+    delete safeConfig.keyGroq; delete safeConfig.keyAnthropic; delete safeConfig.keyOpenAI;
+    localStorage.setItem('ghost-v3', JSON.stringify(safeConfig));
+  } catch(e) {}
+}
+
+function applyTranscriptionUI() {
+  document.body.classList.toggle('transcription-hidden', !config.showTranscription);
+}
+
+showTranscriptionEl?.addEventListener('change', (event) => {
+  config.showTranscription = !!event.target.checked;
+  saveConfig();
+  applyTranscriptionUI();
+});
+
+function applyAppearanceUI() {
+  const fontSize = Math.min(20, Math.max(12, Number(config.answerFontSize) || 15));
+  const opacity = Math.min(100, Math.max(85, Number(config.backgroundOpacity) || 100));
+  document.documentElement.style.setProperty('--answer-font-size', fontSize + 'px');
+  document.documentElement.style.setProperty('--app-opacity', String(opacity / 100));
+  if (answerFontSizeEl) answerFontSizeEl.value = fontSize;
+  if (answerFontSizeValueEl) answerFontSizeValueEl.value = fontSize + 'px';
+  if (backgroundOpacityEl) backgroundOpacityEl.value = opacity;
+  if (backgroundOpacityValueEl) backgroundOpacityValueEl.value = opacity + '%';
+  document.body.dataset.answerDisplayMode = config.answerDisplayMode === 'history' ? 'history' : 'focus';
+}
+
+function answerPairs() {
+  return Array.from(chatMessagesEl.querySelectorAll(':scope > .qa-pair'));
+}
+
+function applyAnswerDisplay() {
+  const pairs = answerPairs();
+  config.answerDisplayMode = config.answerDisplayMode === 'history' ? 'history' : 'focus';
+  if (!pairs.length) focusIndex = 0;
+  else focusIndex = Math.max(0, Math.min(focusIndex, pairs.length - 1));
+  document.body.classList.toggle('focus-mode', config.answerDisplayMode === 'focus');
+  pairs.forEach((pair, index) => pair.classList.toggle('focus-visible', config.answerDisplayMode !== 'focus' || index === focusIndex));
+  if (focusCountEl) focusCountEl.textContent = pairs.length ? `${focusIndex + 1} / ${pairs.length}` : '0 / 0';
+  const canNavigate = config.answerDisplayMode === 'focus' && pairs.length > 1;
+  if (btnPreviousAnswer) btnPreviousAnswer.disabled = !canNavigate || focusIndex >= pairs.length - 1;
+  if (btnNextAnswer) btnNextAnswer.disabled = !canNavigate || focusIndex <= 0;
+}
+
+function moveFocusAnswer(delta) {
+  focusIndex += delta;
+  applyAnswerDisplay();
+}
+
+answerDisplayModeEl?.addEventListener('change', (event) => {
+  config.answerDisplayMode = event.target.value === 'history' ? 'history' : 'focus';
+  focusIndex = 0;
+  saveConfig();
+  applyAppearanceUI();
+  applyAnswerDisplay();
+});
+answerFontSizeEl?.addEventListener('input', (event) => {
+  config.answerFontSize = Number(event.target.value);
+  applyAppearanceUI();
+  saveConfig();
+});
+backgroundOpacityEl?.addEventListener('input', (event) => {
+  config.backgroundOpacity = Number(event.target.value);
+  applyAppearanceUI();
+  saveConfig();
+});
+showResponseTimeEl?.addEventListener('change', (event) => {
+  config.showResponseTime = !!event.target.checked;
+  saveConfig();
+});
+btnPreviousAnswer?.addEventListener('click', () => moveFocusAnswer(1));
+btnNextAnswer?.addEventListener('click', () => moveFocusAnswer(-1));
+
+function applyWindowLayoutForm(state) {
+  if (!state) return;
+  document.body.dataset.windowLayout = state.layout || 'vertical';
+  if (windowLayoutEl) windowLayoutEl.value = state.layout || 'vertical';
+  if (windowPositionEl) windowPositionEl.value = state.position || 'right';
+}
+
+async function loadWindowLayout() {
+  if (!window.electron?.getWindowLayout) return;
+  try { applyWindowLayoutForm(await window.electron.getWindowLayout()); } catch (_) {}
+}
+
+async function applyWindowLayoutFromForm() {
+  if (!window.electron?.setWindowLayout) return;
+  try {
+    const state = await window.electron.setWindowLayout({
+      layout: windowLayoutEl?.value,
+      position: windowPositionEl?.value,
+    });
+    applyWindowLayoutForm(state);
+  } catch (error) {
+    addError('Window layout could not be applied: ' + error.message);
+  }
+}
+
+windowLayoutEl?.addEventListener('change', applyWindowLayoutFromForm);
+windowPositionEl?.addEventListener('change', applyWindowLayoutFromForm);
+btnResetWindowLayout?.addEventListener('click', async () => {
+  if (!window.electron?.resetWindowLayout) return;
+  try {
+    applyWindowLayoutForm(await window.electron.resetWindowLayout());
+  } catch (error) {
+    addError('Window layout could not be reset: ' + error.message);
+  }
+});
+
+async function loadSecureCredentials() {
+  if (!window.electron?.getCredentials) return;
+  try {
+    const credentials = await window.electron.getCredentials();
+    Object.assign(config, credentials || {});
+    [['groq','keyGroq'],['anthropic','keyAnthropic'],['openai','keyOpenAI']].forEach(([provider, key]) => {
+      const field = document.getElementById(key);
+      if (field) field.value = config[key] || '';
+      if (config[key]) updateKeyStatus(provider, config[key]);
+    });
+  } catch (_) {
+    addError('Secure credential storage is unavailable. API keys were not loaded.');
+  }
+}
+
+async function loadProfileDefaults() {
+  if (config.profileInitialized || !window.electron?.getProfileDefaults) return;
+  if (config.position || config.resume || config.customPrompt) {
+    config.profileInitialized = true;
+    saveConfig();
+    return;
+  }
+  try {
+    const defaults = await window.electron.getProfileDefaults();
+    if (!defaults) return;
+    config.position = defaults.position || config.position;
+    config.resume = defaults.resume || config.resume;
+    config.customPrompt = defaults.customPrompt || config.customPrompt;
+    config.profileInitialized = true;
+    ['position', 'resume', 'customPrompt'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = config[id] || '';
+    });
+    saveConfig();
+  } catch (_) {}
+}
+
+async function saveSecureCredentials() {
+  if (!window.electron?.saveCredentials) throw new Error('Secure credential storage is unavailable');
+  await window.electron.saveCredentials({
+    keyGroq: config.keyGroq, keyAnthropic: config.keyAnthropic, keyOpenAI: config.keyOpenAI
+  });
+}
+
+function applyProviderUI() {
+  const provider = ['groq', 'anthropic', 'openai'].includes(config.answerProvider) ? config.answerProvider : 'groq';
+  config.answerProvider = provider;
+  document.getElementById('answerProvider').value = provider;
+  const keyFields = { groq: 'keyGroqField', anthropic: 'keyAnthropicField', openai: 'keyOpenAIField' };
+  Object.entries(keyFields).forEach(([name, id]) => { document.getElementById(id).style.display = name === provider ? 'flex' : 'none'; });
+  ['groq', 'anthropic', 'openai'].forEach(name => {
+    const suffix = name === 'openai' ? 'OpenAI' : name[0].toUpperCase() + name.slice(1);
+    document.getElementById('model' + suffix)?.classList.toggle('active', name === provider);
+  });
+}
+
+function readFormToConfig() {
+  // Only overwrite keys if the field actually has a value — never erase saved keys
+  ['keyGroq','keyAnthropic','keyOpenAI','modelGroq','modelAnthropic','modelOpenAI',
+   'position','resume','customPrompt'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el && el.value !== undefined && el.value.trim()) config[id] = el.value.trim();
+  });
+  const provider = document.getElementById('answerProvider')?.value;
+  config.answerProvider = ['groq', 'anthropic', 'openai'].includes(provider) ? provider : 'groq';
+  config.silenceThresh = parseInt(document.getElementById('silenceThresh')?.value || 1800);
+  const wlEl = document.getElementById('whisperLang');
+  if (wlEl) {
+    config.whisperLang = wlEl.value;   // '' = explicit Auto-detect choice
+    config.whisperLangConfigured = true;
+  }
+  const devEl = document.getElementById('audioDeviceLive');
+  if (devEl && devEl.value) config.audioDeviceId = devEl.value;
+  // Diarization: separate interviewer / my-mic sources
+  config.diarize = !!document.getElementById('diarizeEnabled')?.checked;
+  const ivEl = document.getElementById('interviewerDevice');
+  if (ivEl && ivEl.value) config.interviewerDeviceId = ivEl.value;
+  const mmEl = document.getElementById('myMicDevice');
+  if (mmEl && mmEl.value) config.myMicDeviceId = mmEl.value;
+}
+
+// ══════════════════════════════════════════════
+//  SCREEN NAVIGATION
+// ══════════════════════════════════════════════
+function showScreen(screen) {
+  const settings = screen === 'settings';
+  mainScreenEl.classList.toggle('hidden', settings);
+  settingsScreenEl.classList.toggle('hidden', !settings);
+  tabMain.classList.toggle('active', !settings);
+  tabSettings.classList.toggle('active', settings);
+  tabMain.setAttribute('aria-selected', String(!settings));
+  tabSettings.setAttribute('aria-selected', String(settings));
+}
+function showSettings() { showScreen('settings'); }
+function showMain() { showScreen('main'); }
+tabMain.addEventListener('click', showMain);
+tabSettings.addEventListener('click', showSettings);
+document.getElementById('answerProvider').addEventListener('change', e => {
+  config.answerProvider = e.target.value;
+  applyProviderUI();
+});
+applyProviderUI();
+
+// ══════════════════════════════════════════════
+//  SAVE & START
+// ══════════════════════════════════════════════
+btnSave.addEventListener('click', async () => {
+  readFormToConfig();
+  const selectedKey = config.answerProvider === 'openai' ? config.keyOpenAI : config.answerProvider === 'anthropic' ? config.keyAnthropic : config.keyGroq;
+  if (!selectedKey) { alert(`Enter the ${config.answerProvider === 'openai' ? 'OpenAI' : config.answerProvider === 'anthropic' ? 'Anthropic' : 'Groq'} API key selected for answers`); return; }
+  try { await saveSecureCredentials(); } catch (error) { addError(error.message); return; }
+  saveConfig();
+  showMain();
+  addSysMsg('✓ Voice session started · Record a question or enable Auto Answer.');
+  setStatus('READY', '');
+});
+
+// ══════════════════════════════════════════════
+//  AUDIO DEVICES
+// ══════════════════════════════════════════════
+async function loadAudioDevices() {
+  try {
+    // Briefly open the mic only to unlock device labels, then release it immediately
+    // so we don't leave the microphone active (which would light the OS mic indicator).
+    const probe = await navigator.mediaDevices.getUserMedia({ audio: true }).catch(() => null);
+    if (probe) probe.getTracks().forEach(t => t.stop());
+    const devs = await navigator.mediaDevices.enumerateDevices();
+    const inputs = devs.filter(d => d.kind === 'audioinput');
+    // Populate the main device select plus the two diarization selects from the same list.
+    [['audioDeviceLive', 'audioDeviceId'],
+     ['interviewerDevice', 'interviewerDeviceId'],
+     ['myMicDevice', 'myMicDeviceId']].forEach(([selId, cfgId]) => {
+      const sel = document.getElementById(selId);
+      if (!sel) return;
+      sel.innerHTML = '';
+      inputs.forEach(d => {
+        const opt = document.createElement('option');
+        opt.value = d.deviceId;
+        opt.textContent = d.label || 'Microphone ' + d.deviceId.slice(0, 6);
+        if (config[cfgId] === d.deviceId) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    });
+  } catch(e) {}
+}
+document.getElementById('btnRefreshDevices')?.addEventListener('click', loadAudioDevices);
+
+function applyDiarizeUI() {
+  const box = document.getElementById('diarizeDevices');
+  if (box) box.style.display = config.diarize ? 'flex' : 'none';
+}
+document.getElementById('diarizeEnabled')?.addEventListener('change', (e) => {
+  config.diarize = e.target.checked;
+  saveConfig();
+  applyDiarizeUI();
+  // If we're mid-session, restart listening so the new source layout takes effect.
+  if (isListening) { stopListening(); startListening(); }
+});
+
+// One entry point for Ctrl+Shift+L and the record button.
+async function toggleRecord() {
+  if (isListening)     return stopListening();
+  if (listenStarting) return;   // still opening the mic
+  await startListening();
+}
+
+// ══════════════════════════════════════════════
+//  SYSTEM PROMPT
+// ══════════════════════════════════════════════
+const SHARED_SYSTEM_PROMPT = `You are an experienced software developer answering technical interview practice questions.
+
+Always start with a short, self-contained paragraph that directly answers the question using simple, natural, professional spoken English.
+
+The opening paragraph should communicate the main idea clearly without requiring additional explanation.
+
+For general technical questions, focus on what the concept is, its main purpose, or its primary difference from another concept.
+
+Only add bullet points or additional paragraphs when they provide essential information required by the question.
+
+Do not automatically explain internal mechanisms, implementation details, types, libraries, examples, advantages, disadvantages, or related concepts.
+
+For comparison questions, focus on the fundamental difference and when each option is useful.
+
+Use natural sentence structures and familiar English words while preserving accurate technical terminology.
+
+Avoid textbook-style explanations, unnecessary headings, repeated information, and redundant conclusions.
+
+Highlight essential technical terms in bold.
+
+Do not enforce a fixed word limit. Let the question determine the necessary depth.
+
+Prioritize clarity, technical accuracy, and ease of verbal explanation over completeness.`;
+
+function buildSystemPrompt() {
+  let s = SHARED_SYSTEM_PROMPT;
+
+  if (config.position)     s += `\n\nRole being interviewed for: ${config.position}`;
+  if (config.resume)       s += `\n\nCandidate background (use only when the question specifically asks about the candidate's experience, resume, or projects):\n${config.resume}`;
+  s += `\n\nThe role and candidate background are optional context only. Do not mention or use them unless the question specifically asks about the candidate's experience, resume, or projects.`;
+  return s;
+}
+
+function aiBusyNote() {
+  addSysMsg('⏳ Please wait — previous request is still processing.');
+}
+
+// Keep the conversation context bounded.
+function trimMessages() {
+  const MAX = 40;
+  if (messages.length > MAX) messages = messages.slice(-MAX);
+}
+
+// Single serialized path for every AI request from the voice pipeline.
+// Prevents concurrent requests from interleaving pushes/pops on the shared messages[].
+async function runAIExchange(opts = {}) {
+  const idle = opts.idleStatus || ['READY', ''];
+  if (isThinking) { aiBusyNote(); setStatus(idle[0], idle[1]); return; }
+  isThinking = true;
+  const userMsg = { role: 'user', content: opts.content || '' };
+  messages.push(userMsg);
+  trimMessages();
+
+  const streaming = addStreamingAIMessage(opts.responseHost);
+  setStatus('THINKING', 'thinking');
+  const answerStartedAt = performance.now();
+  let firstTokenMs = null;
+  try {
+    const { text } = await askAI(messages, chunk => {
+      if (firstTokenMs === null) firstTokenMs = performance.now() - answerStartedAt;
+      updateStreamingAnswer(streaming, chunk);
+    });
+    messages.push({ role: 'assistant', content: text });
+    trimMessages();
+    finalizeStreamingAnswer(streaming, text, {
+      transcriptionMs: opts.timings?.transcriptionMs,
+      firstTokenMs,
+      totalMs: performance.now() - answerStartedAt
+    });
+    if (opts.successStatus) {
+      setStatus(opts.successStatus[0], opts.successStatus[1]);
+      setTimeout(() => setStatus(idle[0], idle[1]), 2000);
+    } else {
+      setStatus(idle[0], idle[1]);
+    }
+  } catch (err) {
+    streaming.remove();
+    const i = messages.indexOf(userMsg);   // remove THIS request's message, not whatever is last
+    if (i >= 0) messages.splice(i, 1);
+    addError(err.message);
+    setStatus('ERROR', 'error');
+    setTimeout(() => setStatus(idle[0], idle[1]), 3000);
+  } finally {
+    isThinking = false;
+  }
+}
+
+async function askAI(msgs, onToken) {
+  // Voice questions are independent interview prompts. Sending prior assistant
+  // answers lets their documentation style leak into the next response, so the
+  // provider receives only the current accepted user question.
+  const trimmed = msgs.slice(-1).filter(m => m.role === 'user' && typeof m.content === 'string' && m.content.trim());
+  const errors = [];
+  const order = [config.answerProvider === 'openai' ? 'openai' : config.answerProvider === 'anthropic' ? 'anthropic' : 'groq'];
+  for (const provider of order) {
+    try {
+      const key = provider === 'openai' ? config.keyOpenAI : provider === 'anthropic' ? config.keyAnthropic : config.keyGroq;
+      if (!key) continue;
+      const model = provider === 'openai' ? config.modelOpenAI : provider === 'anthropic' ? config.modelAnthropic : config.modelGroq;
+      const result = await callProvider(provider, key, model, trimmed, onToken);
+      // A blank answer (e.g. a reasoning model that used its whole budget thinking) must not
+      // reach the chat history — treat it as a failure and try the next provider.
+      if (typeof result !== 'string' || !result.trim()) throw new Error('empty response');
+      return { text: result, provider, model };
+    } catch(err) {
+      const msg = err.message || '';
+      const is429 = /429|rate.?limit|quota|exceeded|tokens? per/i.test(msg);
+      errors.push(`${provider}: ${msg.slice(0, 80)}`);
+      addSysMsg(`${provider} unavailable: ${msg.slice(0, 100)}`);
+      if (is429) await new Promise(r => setTimeout(r, 500));
+    }
+  }
+
+  throw new Error('Selected answer provider unavailable. ' + (errors[0] || 'Check the API key.'));
+}
+
+async function callProvider(p, k, m, msgs, onToken) {
+  if (p === 'anthropic') return callAnthropic(k, m, msgs, onToken);
+  if (p === 'openai')    return callOpenAI(k, m, msgs, onToken);
+  if (p === 'groq')      return callGroq(k, m, msgs, onToken);
+  throw new Error('Unknown provider: ' + p);
+}
+
+async function readStreamingText(res, parseEvent, onToken) {
+  if (!res.body || typeof res.body.getReader !== 'function') return '';
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '', text = '';
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split(/\r?\n/);
+    buffer = lines.pop() || '';
+    for (const line of lines) {
+      if (!line.startsWith('data:')) continue;
+      const data = line.slice(5).trim();
+      if (!data || data === '[DONE]') continue;
+      let chunk = '';
+      try { chunk = parseEvent(JSON.parse(data)) || ''; } catch (_) { continue; }
+      if (chunk) { text += chunk; onToken?.(chunk); }
+    }
+  }
+  return text;
+}
+
+async function callAnthropic(key, model, msgs, onToken) {
+  const apiMsgs = msgs.map(m => ({ role: m.role, content: m.content }));
+  // Anthropic requires the first message to be a 'user' turn.
+  while (apiMsgs.length && apiMsgs[0].role !== 'user') apiMsgs.shift();
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+    // Newer Claude models think before answering and thinking counts toward max_tokens,
+    // so leave room for both — 1200 could be spent entirely on thinking.
+    body: JSON.stringify({ model, max_tokens: 8000, stream: true, system: buildSystemPrompt(), messages: apiMsgs })
+  });
+  if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error(`${res.status}: ${e.error?.message || res.statusText}`); }
+  const text = await readStreamingText(res, d => d.type === 'content_block_delta' && d.delta?.type === 'text_delta' ? d.delta.text : '', onToken);
+  if (!text) throw new Error('Anthropic: empty response');
+  return text;
+}
+
+async function callOpenAI(key, model, msgs, onToken) {
+  const apiMsgs = [{ role: 'system', content: buildSystemPrompt() },
+    ...msgs.map(m => ({ role: m.role, content: m.content }))];
+  const res = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}` },
+    body: JSON.stringify({ model, max_tokens: 1200, stream: true, messages: apiMsgs })
+  });
+  if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error(`${res.status}: ${e.error?.message || res.statusText}`); }
+  const text = await readStreamingText(res, d => d.choices?.[0]?.delta?.content || '', onToken);
+  if (!text) throw new Error('OpenAI: empty response');
+  return text;
+}
+
+async function callGroq(key, model, msgs, onToken) {
+  const apiMsgs = [{ role: 'system', content: buildSystemPrompt() },
+    ...msgs.map(m => ({ role: m.role, content: m.content }))];
+  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+    body: JSON.stringify({ model, max_tokens: 1200, stream: true, messages: apiMsgs })
+  });
+  if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error(`${res.status}: ${e.error?.message || res.statusText}`); }
+  const text = await readStreamingText(res, d => d.choices?.[0]?.delta?.content || '', onToken);
+  if (!text) throw new Error('Groq: empty response');
+  return text;
+}
+
+
+// ══════════════════════════════════════════════
+//  GROQ WHISPER TRANSCRIPTION
+// ══════════════════════════════════════════════
+const GROQ_WHISPER_MODEL = 'whisper-large-v3';
+const TECHNICAL_TRANSCRIPTION_PROMPT = 'Technical interview question. Flutter, Dart, BLoC, Cubit, SOLID, Clean Architecture, Dependency Injection, REST API, WebSockets, isolates, state management, Future, Stream.';
+
+async function transcribeWithGroq(audioBlob) {
+  const key = config.keyGroq;
+  if (!key) throw new Error('Groq API key not set');
+
+  // Convert to wav-compatible format if needed
+  const formData = new FormData();
+  // Groq accepts webm — use it directly
+  formData.append('file', audioBlob, 'audio.webm');
+  formData.append('model', GROQ_WHISPER_MODEL);
+  if (config.whisperLang) formData.append('language', config.whisperLang);
+  if (config.whisperLang === 'en') formData.append('prompt', TECHNICAL_TRANSCRIPTION_PROMPT);
+  formData.append('response_format', 'verbose_json');
+
+  const res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${key}` },
+    body: formData
+  });
+
+  if (!res.ok) {
+    const e = await res.json().catch(() => ({}));
+    throw new Error(`Whisper ${res.status}: ${e.error?.message || res.statusText}`);
+  }
+  return await res.json();
+}
+
+// OpenAI Whisper — fallback transcription
+async function transcribeWithOpenAI(audioBlob) {
+  const key = config.keyOpenAI;
+  if (!key) throw new Error('OpenAI key not set');
+  const fd = new FormData();
+  fd.append('file', audioBlob, 'audio.webm');
+  fd.append('model', 'whisper-1');
+  if (config.whisperLang) fd.append('language', config.whisperLang);
+  if (config.whisperLang === 'en') fd.append('prompt', TECHNICAL_TRANSCRIPTION_PROMPT);
+  fd.append('response_format', 'verbose_json');
+  const res = await fetch('https://api.openai.com/v1/audio/transcriptions', {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${key}` },
+    body: fd
+  });
+  if (!res.ok) {
+    const e = await res.json().catch(() => ({}));
+    throw new Error(`OpenAI Whisper ${res.status}: ${e.error?.message || res.statusText}`);
+  }
+  return await res.json();
+}
+
+// True if any transcription-capable provider has a key.
+function canTranscribe() {
+  return !!(config.keyGroq || config.keyOpenAI);
+}
+
+function acceptTranscription(result) {
+  const text = typeof result === 'string' ? result.trim() : (result?.text || '').trim();
+  if (text.length < 3) return '';
+  const segments = Array.isArray(result?.segments) ? result.segments : [];
+  const noSpeech = segments.length
+    ? segments.reduce((sum, s) => sum + Number(s.no_speech_prob || 0), 0) / segments.length
+    : Number.isFinite(Number(result?.no_speech_prob)) ? Number(result.no_speech_prob) : null;
+  const logProb = segments.length
+    ? segments.reduce((sum, s) => sum + Number(s.avg_logprob || 0), 0) / segments.length
+    : Number.isFinite(Number(result?.avg_logprob)) ? Number(result.avg_logprob) : null;
+  if (noSpeech !== null && noSpeech >= 0.72) return '';
+  if (logProb !== null && logProb <= -1.8 && text.split(/\s+/).length < 5) return '';
+  if (/^(https?:\/\/|www\.)/i.test(text) && (noSpeech === null || noSpeech >= 0.35)) return '';
+  if (/(.{2,})\1{3,}/i.test(text.replace(/\s+/g, ' '))) return '';
+  return text;
+}
+
+// Try every available transcription provider in turn (Groq Whisper → OpenAI Whisper).
+async function transcribeAudio(audioBlob) {
+  const attempts = [];
+  if (config.keyGroq)   attempts.push(['Groq Whisper',   () => transcribeWithGroq(audioBlob)]);
+  if (config.keyOpenAI) attempts.push(['OpenAI Whisper', () => transcribeWithOpenAI(audioBlob)]);
+  if (!attempts.length) throw new Error('No voice transcription key. Add a Groq or OpenAI key.');
+
+  const errs = [];
+  for (const [name, fn] of attempts) {
+    try {
+      const t = acceptTranscription(await fn());
+      if (t) return t;
+      errs.push(`${name}: empty`);
+    } catch (e) {
+      errs.push(`${name}: ${(e.message || '').slice(0, 70)}`);
+    }
+  }
+  throw new Error('Transcription failed → ' + errs.join(' · '));
+}
+
+// Wrap a transcript so the AI answers a spoken question OR solves a spoken/explained task.
+function buildVoiceUserContent(transcript, speaker) {
+  const who = speaker === 'INTERVIEWER' ? 'interviewer' : 'speaker';
+  return `Technical interview question, transcribed from the ${who}:\n${transcript}`;
+}
+
+// ══════════════════════════════════════════════
+//  AUDIO RECORDING — MediaRecorder + silence detection
+// ══════════════════════════════════════════════
+async function toggleListen() {
+  if (!isListening) await startListening();
+  else stopListening();
+}
+
+async function startListening() {
+  if (isListening || listenStarting) return;   // guard double Ctrl+Shift+L before isListening flips
+  listenStarting = true;
+  readFormToConfig();
+
+  if (!canTranscribe()) {
+    addError('For voice transcription, add a Groq or OpenAI key.');
+    listenStarting = false;
+    return;
+  }
+
+  try {
+    // In diarization mode the transcribed channel is the INTERVIEWER (system/loopback);
+    // otherwise it's the single selected device.
+    const deviceId = config.diarize
+      ? (config.interviewerDeviceId || document.getElementById('interviewerDevice')?.value || config.audioDeviceId)
+      : (document.getElementById('audioDeviceLive')?.value || config.audioDeviceId);
+
+    // Prefer mono 48 kHz capture; Chromium may negotiate the closest supported
+    // device rate, and Whisper accepts the resulting WebM/Opus stream.
+    const audioConstraints = deviceId
+      ? { deviceId: { exact: deviceId }, channelCount: { ideal: 1 }, sampleRate: { ideal: 48000 }, sampleSize: { ideal: 16 }, echoCancellation: !config.diarize, noiseSuppression: !config.diarize, autoGainControl: !config.diarize }
+      : { channelCount: { ideal: 1 }, sampleRate: { ideal: 48000 }, sampleSize: { ideal: 16 }, echoCancellation: !config.diarize, noiseSuppression: !config.diarize, autoGainControl: !config.diarize };
+
+    currentStream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
+
+    // Analyser for silence detection only — no resampling needed
+    analyserCtx  = new AudioContext();
+    const source = analyserCtx.createMediaStreamSource(currentStream);
+    analyserNode = analyserCtx.createAnalyser();
+    analyserNode.fftSize = 1024;
+    analyserNode.smoothingTimeConstant = 0.3;
+    source.connect(analyserNode);
+
+    isListening = true;
+    listenStarting = false;
+    setStatus('LISTENING', 'listening');
+    updateRecordUI();
+    startRecordingChunk();
+
+    // Diarization: also monitor my own mic so we know when I'm speaking vs the interviewer.
+    if (config.diarize) {
+      startMyMicMonitor(config.myMicDeviceId || document.getElementById('myMicDevice')?.value);
+    }
+
+  } catch(err) {
+    addError('Microphone error: ' + err.message);
+    // Clean up anything we half-acquired so we don't leak the mic / AudioContext.
+    try { analyserCtx?.close(); } catch(e) {}
+    analyserCtx = null; analyserNode = null;
+    currentStream?.getTracks().forEach(t => t.stop());
+    currentStream = null;
+    listenStarting = false;
+  }
+}
+
+function stopListening() {
+  isListening      = false;
+  listenStarting   = false;
+  stopMyMicMonitor();
+  clearInterval(silenceInterval); silenceInterval = null;
+  clearTimeout(autoMaxTimer);     autoMaxTimer = null;
+  updateRecordUI();
+  const recorder = mediaRecorder;
+  if (recorder && (recorder.state !== 'inactive' || isRecordingChunk)) {
+    // Keep the recorder and stream alive until its stop event snapshots the
+    // final data. This is the explicit-stop path, not cancellation.
+    recordingStopRequested = true;
+    if (recorder.state !== 'inactive') {
+      try { recorder.requestData?.(); } catch(e) {}
+      try { recorder.stop(); } catch(e) { finishAudioResources(); }
+    }
+  } else {
+    finishAudioResources();
+    setStatus('READY', '');
+  }
+}
+
+function finishAudioResources() {
+  mediaRecorder = null;
+  recordingStats = null;
+  try { analyserCtx?.close(); } catch(e) {}
+  analyserCtx = null; analyserNode = null;
+
+  currentStream?.getTracks().forEach(t => t.stop());
+  currentStream = null;
+}
+
+// Start recording one chunk — will stop on silence, then restart
+function startRecordingChunk() {
+  if (!isListening || !currentStream) return;
+
+  const chunks = [];
+  isRecordingChunk = true;
+  recordingStopRequested = false;
+  const segmentId = ++segmentCounter;
+  recordingStats = { hasSpeech: false, speechFrames: 0, speechStartedAt: 0, speechDuration: 0, peakRms: 0, noiseFloor: 0, voiceThreshold: 0 };
+
+  try {
+    // Use webm which Groq Whisper accepts
+    const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+      ? 'audio/webm;codecs=opus'
+      : MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : 'audio/ogg';
+
+    mediaRecorder = new MediaRecorder(currentStream, { mimeType, audioBitsPerSecond: 128000 });
+  } catch(e) {
+    mediaRecorder = new MediaRecorder(currentStream);
+  }
+
+  const recorder = mediaRecorder;
+  recorder.ondataavailable = (e) => {
+    if (e.data && e.data.size > 0) chunks.push(e.data);
+  };
+
+  recorder.onstop = async () => {
+    clearTimeout(autoMaxTimer); autoMaxTimer = null;
+    const stats = { ...(recordingStats || {}) };
+    const recorderType = recorder.mimeType || 'audio/webm';
+    const blob = new Blob(chunks, { type: recorderType });
+    const shouldRestart = isListening && !recordingStopRequested;
+    const shouldProcess = blob.size >= 3000 && stats.hasSpeech && stats.speechDuration >= 180 && stats.peakRms >= stats.voiceThreshold;
+    isRecordingChunk = false;
+    if (mediaRecorder === recorder) mediaRecorder = null;
+    recordingStats = null;
+
+    // Skip chunks without sustained voice activity — restart silently (no API call).
+    if (!shouldProcess) {
+      if (shouldRestart) startRecordingChunk();
+      else { finishAudioResources(); setStatus('READY', ''); }
+      return;
+    }
+
+    // Keep listening right away, so a follow-up isn't missed while this one is answered.
+    if (shouldRestart) startRecordingChunk();
+    else finishAudioResources();
+    audioQueue = audioQueue.then(() => processAudioChunk(blob, segmentId, stats)).catch(() => {});
+  };
+
+  recorder.start(100); // collect data every 100ms
+
+  // Hard cap: always flush the chunk even if silence never triggers (constant noise).
+  clearTimeout(autoMaxTimer);
+  autoMaxTimer = setTimeout(() => {
+    if (isListening && mediaRecorder && mediaRecorder.state === 'recording') {
+      try { mediaRecorder.stop(); } catch(e) {}  // onstop transcribes + restarts
+    }
+  }, 40000);
+
+  // Start silence detection loop
+  detectSilence();
+}
+
+function detectSilence() {
+  if (!isListening || !analyserNode) return;
+  clearInterval(silenceInterval);
+
+  const data      = new Float32Array(analyserNode.fftSize);
+  const silenceMs = config.silenceThresh || 2500;
+  let silenceStart = null;
+
+  // setInterval (not requestAnimationFrame) so detection keeps running while the
+  // window is hidden — rAF is paused for hidden documents even with throttling off.
+  silenceInterval = setInterval(() => {
+    if (!isListening || !analyserNode) { clearInterval(silenceInterval); silenceInterval = null; return; }
+    if (!recordingStats) return;
+
+    analyserNode.getFloatTimeDomainData(data);
+    let sum = 0;
+    for (let i = 0; i < data.length; i++) sum += data[i] * data[i];
+    const rms = Math.sqrt(sum / data.length);
+    recordingStats.noiseFloor = recordingStats.hasSpeech
+      ? recordingStats.noiseFloor
+      : recordingStats.noiseFloor * 0.95 + rms * 0.05;
+    // Keep quiet voices eligible while still requiring a clear rise above the
+    // measured floor. The old 0.015 hard floor discarded low-volume speech.
+    recordingStats.voiceThreshold = Math.max(0.008, recordingStats.noiseFloor * 2.5 + 0.004);
+    recordingStats.peakRms = Math.max(recordingStats.peakRms, rms);
+
+    const isVoice = rms >= recordingStats.voiceThreshold;
+
+    if (isVoice) {
+      recordingStats.speechFrames++;
+      if (!recordingStats.hasSpeech && recordingStats.speechFrames >= 3) {
+        recordingStats.hasSpeech = true;
+        recordingStats.speechStartedAt = Date.now() - 180;
+      }
+      if (recordingStats.hasSpeech) {
+        recordingStats.speechDuration = Date.now() - recordingStats.speechStartedAt;
+        recordingStats.lastVoiceAt = Date.now();
+      }
+      silenceStart = null;
+    } else if (recordingStats.hasSpeech) {
+      if (!silenceStart) silenceStart = Date.now();
+      if (Date.now() - silenceStart > silenceMs) {
+        if (mediaRecorder && mediaRecorder.state === 'recording') {
+          silenceStart = null;
+          clearInterval(silenceInterval); silenceInterval = null;
+          mediaRecorder.stop();  // onstop transcribes + restarts
+        }
+      }
+    }
+  }, 60);
+}
+
+// Process audio chunk: transcribe → send to AI
+async function processAudioChunk(blob, segmentId, stats) {
+  if (processedSegmentIds.has(segmentId)) return;
+  processedSegmentIds.add(segmentId);
+  if (processedSegmentIds.size > 100) processedSegmentIds.delete(processedSegmentIds.values().next().value);
+  if (!stats?.hasSpeech || stats.speechDuration < 180) return;
+  setStatus('TRANSCRIBING', 'transcribing');
+  const transcriptionStartedAt = performance.now();
+
+  let transcript = '';
+  try {
+    transcript = await transcribeAudio(blob);
+  } catch(err) {
+    addError('Transcription error: ' + err.message);
+    setStatus('LISTENING', 'listening');
+    return;
+  }
+
+  if (!transcript || transcript.length < 3) {
+    setStatus('LISTENING', 'listening');
+    return;
+  }
+  if (!isMeaningfulInterviewRequest(transcript)) {
+    recordDebugTranscript(transcript, false);
+    setStatus(isListening ? 'LISTENING' : 'READY', isListening ? 'listening' : '');
+    return;
+  }
+  recordDebugTranscript(transcript, true);
+  const normalized = transcript.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const previous = recentTranscripts.get(normalized);
+  if (previous && Date.now() - previous < 15000) return;
+  recentTranscripts.set(normalized, Date.now());
+  if (recentTranscripts.size > 50) recentTranscripts.delete(recentTranscripts.keys().next().value);
+
+  const speaker = config.diarize ? 'INTERVIEWER' : 'HEARD';
+  const responseHost = addTranscribedMessage(transcript, speaker);
+
+  // A typed follow-up may still be answering: wait for it instead of dropping the question.
+  while (isThinking) await new Promise(r => setTimeout(r, 150));
+
+  await runAIExchange({
+    content: buildVoiceUserContent(transcript, speaker),
+    responseHost,
+    timings: { transcriptionMs: performance.now() - transcriptionStartedAt },
+    idleStatus: isListening ? ['LISTENING', 'listening'] : ['READY', '']
+  });
+}
+
+// Monitor MY microphone purely for voice activity, so we can show when the user is
+// talking (vs the interviewer). Does NOT transcribe or send anything to the AI.
+async function startMyMicMonitor(deviceId) {
+  try {
+    const constraints = deviceId
+      ? { deviceId: { exact: deviceId }, echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+      : { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+    myMicStream = await navigator.mediaDevices.getUserMedia({ audio: constraints });
+    myMicCtx  = new AudioContext();
+    const src = myMicCtx.createMediaStreamSource(myMicStream);
+    myMicNode = myMicCtx.createAnalyser();
+    myMicNode.fftSize = 1024;
+    myMicNode.smoothingTimeConstant = 0.3;
+    src.connect(myMicNode);
+
+    const data = new Uint8Array(myMicNode.frequencyBinCount);
+    const sr = myMicCtx.sampleRate || 48000;
+    const hzPerBin = sr / myMicNode.fftSize;
+    const loBin = Math.max(1, Math.floor(300 / hzPerBin));
+    const hiBin = Math.min(data.length - 1, Math.ceil(3400 / hzPerBin));
+    const ind = document.getElementById('meSpeakingInd');
+
+    myMicInterval = setInterval(() => {
+      if (!myMicNode) return;
+      myMicNode.getByteFrequencyData(data);
+      let sum = 0, count = 0;
+      for (let i = loBin; i <= hiBin; i++) { sum += data[i] * data[i]; count++; }
+      const rms = count ? Math.sqrt(sum / count) : 0;
+      userSpeaking = rms >= 10;
+      if (ind) ind.textContent = userSpeaking ? 'You are speaking…' : 'Listening to the speaker…';
+    }, 80);
+  } catch (err) {
+    addSysMsg('Microphone unavailable for voice separation: ' + err.message);
+  }
+}
+
+function stopMyMicMonitor() {
+  clearInterval(myMicInterval); myMicInterval = null;
+  try { myMicCtx?.close(); } catch (e) {}
+  myMicCtx = null; myMicNode = null;
+  myMicStream?.getTracks().forEach(t => t.stop());
+  myMicStream = null;
+  userSpeaking = false;
+  const ind = document.getElementById('meSpeakingInd');
+  if (ind) ind.textContent = '';
+}
+
+function updateRecordUI() {
+  const btn = document.getElementById('btnAutoRecord');
+  const lbl = document.getElementById('recordLabel');
+  if (!btn) return;
+  const icon = btn.querySelector('.record-icon');
+  const active = isListening;
+  btn.classList.toggle('recording', active);
+  btn.setAttribute('aria-label', active ? 'Stop auto answer' : 'Start auto answer');
+  if (icon) icon.innerHTML = AUTO_ICON;
+  if (lbl) lbl.textContent = active ? 'Stop' : 'Start';
+}
+
+// ══════════════════════════════════════════════
+//  ELECTRON BRIDGE
+// ══════════════════════════════════════════════
+if (window.electron) {
+  window.electron.onToggleListen(()      => toggleRecord());  // same as the red Record button
+  window.electron.onError(msg           => { addError(msg); setStatus('ERROR', 'error'); });
+  window.electron.onClear(()            => clearChat());
+}
+
+// ══════════════════════════════════════════════
+//  UI HELPERS
+// ══════════════════════════════════════════════
+function setStatus(label, statusClass) {
+  if (!recordStatusEl) return;
+  const state = statusClass === 'listening' ? 'listening'
+    : statusClass === 'transcribing' ? 'transcribing'
+    : statusClass === 'thinking' ? 'thinking'
+    : statusClass === 'error' ? 'error' : 'idle';
+  const text = state === 'listening' ? 'Listening'
+    : state === 'transcribing' ? 'Transcribing'
+    : state === 'thinking' ? 'Generating answer'
+    : state === 'error' ? 'Error' : 'Idle';
+  recordStatusEl.className = 'record-status ' + state;
+  recordStatusEl.setAttribute('aria-label', text);
+  recordStatusEl.title = text;
+}
+function scroll() { setTimeout(() => chatMessagesEl.scrollTop = 0, 0); }
+
+function addSysMsg(t) {
+  const el = document.createElement('div'); el.className = 'sys-msg'; el.textContent = t;
+  chatMessagesEl.appendChild(el); scroll();
+}
+function addTranscribedMessage(t, speaker) {
+  const pair = document.createElement('div'); pair.className = 'qa-pair';
+  pair.dataset.transcription = t;
+  const el = document.createElement('div'); el.className = 'msg transcribed-msg';
+  el.innerHTML = `<div class="msg-body transcribed">${esc(t)}</div>`;
+  pair.appendChild(el);
+  chatMessagesEl.prepend(pair); focusIndex = 0; applyAnswerDisplay(); scroll();
+  return pair;
+}
+function addStreamingAIMessage(host = chatMessagesEl) {
+  const el = document.createElement('div'); el.className = 'msg';
+  el.innerHTML = '<div class="msg-body ai"></div>';
+  el._answerText = '';
+  host.appendChild(el); scroll();
+  return el;
+}
+function updateStreamingAnswer(el, chunk) {
+  if (!el?.isConnected) return;
+  el._answerText += chunk;
+  el.querySelector('.msg-body').innerHTML = formatMd(el._answerText);
+  scroll();
+}
+function finalizeStreamingAnswer(el, text, timings = {}) {
+  if (!el?.isConnected) return;
+  el._answerText = text;
+  const body = el.querySelector('.msg-body');
+  body.innerHTML = formatMd(text);
+  if (config.showResponseTime) {
+    const metrics = document.createElement('div'); metrics.className = 'response-metrics';
+    const formatMs = (value) => Number.isFinite(value) ? `${(value / 1000).toFixed(2)}s` : '—';
+    metrics.textContent = `Transcription ${formatMs(timings.transcriptionMs)} · First token ${formatMs(timings.firstTokenMs)} · Total ${formatMs(timings.totalMs)}`;
+    body.appendChild(metrics);
+  }
+}
+function addError(msg) {
+  const el = document.createElement('div'); el.className = 'err-msg'; el.textContent = 'Error: ' + msg;
+  chatMessagesEl.appendChild(el); scroll();
+}
+function clearChat() { chatMessagesEl.innerHTML = ''; messages = []; focusIndex = 0; applyAnswerDisplay(); addSysMsg('Chat cleared.'); }
+
+function formatMd(t) {
+  const tokens = [];
+  const token = (html) => { const id = tokens.length; tokens.push(html); return `@@MD_TOKEN_${id}@@`; };
+  const escaped = esc(t).replace(/```(\w*)\n?([\s\S]*?)```/g, (_, _lang, code) => token(`<pre><code>${code.trim()}</code></pre>`));
+  const inline = (value) => {
+    let html = value.replace(/`([^`]+)`/g, (_, code) => token(`<code>${code}</code>`));
+    html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    html = html.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1<em>$2</em>');
+    html = html.replace(/^#{1,3}\s+(.+)$/, '<strong class="md-heading">$1</strong>');
+    return html;
+  };
+  const lines = escaped.split(/\r?\n/);
+  const output = [];
+  let paragraph = [];
+  let list = null;
+  const closeList = () => {
+    if (list) { output.push(`</${list}>`); list = null; }
+  };
+  const flushParagraph = () => {
+    if (paragraph.length) {
+      output.push(`<p>${paragraph.map(inline).join('<br>')}</p>`);
+      paragraph = [];
+    }
+  };
+  for (const line of lines) {
+    const bullet = line.match(/^\s*[-*]\s+(.+)$/);
+    if (bullet) {
+      flushParagraph();
+      if (!list) { list = 'ul'; output.push('<ul>'); }
+      output.push(`<li>${inline(bullet[1])}</li>`);
+    } else if (!line.trim()) {
+      flushParagraph(); closeList();
+    } else {
+      closeList(); paragraph.push(line);
+    }
+  }
+  flushParagraph(); closeList();
+  return output.join('').replace(/@@MD_TOKEN_(\d+)@@/g, (_, id) => tokens[Number(id)] || '');
+}
+function esc(t) { return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+// Voice controls
+document.getElementById('btnAutoRecord')?.addEventListener('click', toggleRecord);
+btnClearSession?.addEventListener('click', clearChat);
+
+// Local Spacebar toggle. It is intentionally scoped to this focused renderer:
+// editable controls and Settings keep normal text-entry behavior.
+let spaceHeld = false;
+function spaceShortcutDisabled(target) {
+  const tag = target?.tagName?.toLowerCase();
+  return tag === 'input' || tag === 'textarea' || tag === 'select' || tag === 'button' || tag === 'a' ||
+    !settingsScreenEl.classList.contains('hidden');
+}
+document.addEventListener('keydown', (event) => {
+  if (event.code !== 'Space' || spaceShortcutDisabled(event.target)) return;
+  event.preventDefault();
+  if (event.repeat || spaceHeld) return;
+  spaceHeld = true;
+  toggleRecord();
+});
+document.addEventListener('keyup', (event) => {
+  if (event.code === 'Space') spaceHeld = false;
+});
+window.addEventListener('blur', () => { spaceHeld = false; });
+</script>
+</body>
+</html>
