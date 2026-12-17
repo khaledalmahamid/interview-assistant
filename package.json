@@ -1,7 +1,7 @@
 {
   "name": "interview-assistant",
   "version": "2.3.0",
-  "description": "Minimal macOS and Windows voice assistant for technical interview practice.",
+  "description": "AI-powered desktop interview practice assistant with real-time transcription, streaming responses, and secure multi-provider AI integration for macOS and Windows.",
   "author": "Khaled Almahamid",
   "maintainer": "Khaled Almahamid",
   "keywords": [
