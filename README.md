@@ -14,13 +14,14 @@ Interview Assistant is a small Electron desktop application for voice-based tech
 - Editable role, experience, and instruction context stored locally.
 - Vertical, Horizontal, Compact, and Custom window layouts.
 
-## Supported platform
+## Supported platforms
 
-macOS is the supported runtime and packaging target. The application uses native microphone permissions and has only been configured and validated for macOS.
+macOS and Windows x64 are supported runtime and packaging targets. The application uses each platform’s native microphone permission flow. Linux is not supported or tested.
 
 ## Requirements
 
 - macOS
+- Windows 10 or newer, x64
 - Node.js 18 or newer
 - Microphone access
 - An API key for the selected provider
@@ -31,6 +32,8 @@ macOS is the supported runtime and packaging target. The application uses native
 npm ci
 npm start
 ```
+
+On Windows, use PowerShell or Command Prompt in the same project directory.
 
 Open Settings, choose a provider and model, enter its API key, and save. Keys are encrypted with Electron `safeStorage` and are not written to source files or logs. If secure storage is unavailable, the application refuses to save the key.
 
@@ -52,6 +55,8 @@ Do not use recording or AI assistance in an actual interview without the intervi
 | `npm run check` | Syntax checks and tests |
 | `npm run audit` | Run npm’s dependency audit |
 | `npm run build-mac` | Build an unsigned macOS DMG locally |
+| `npm run build:mac` | Build an unsigned macOS app and DMG |
+| `npm run build:win` | Build a Windows x64 app and portable ZIP |
 
 ## Project structure
 
@@ -63,9 +68,9 @@ Credentials are stored in Electron’s encrypted application storage. Preference
 
 ## Known limitations
 
-- macOS is the only supported runtime and packaging target.
+- Linux is not a supported runtime or packaging target.
 - Provider and microphone behavior requires the user’s own API key, permissions, and a consented live practice session; automated tests do not contact providers or record audio.
-- Local builds are unsigned. Public binary distribution additionally requires Apple signing and notarization.
+- Local builds are unsigned. Public binary distribution additionally requires Apple signing/notarization for macOS and Windows code signing if desired.
 - macOS packaging uses the audited Electron Packager toolchain. Signing and notarization are not included in local builds.
 
 ## Troubleshooting

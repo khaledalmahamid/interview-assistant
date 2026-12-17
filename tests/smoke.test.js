@@ -14,6 +14,9 @@ test('package metadata and macOS build identity are generic', () => {
   assert.equal(pkg.productName, 'Interview Assistant');
   assert.equal(pkg.appId, 'com.ai.interviewassistant');
   assert.equal(pkg.engines.node, '>=18');
+  assert.equal(pkg.scripts['build:mac'], 'node scripts/build.js mac');
+  assert.equal(pkg.scripts['build:win'], 'node scripts/build.js win');
+  assert.ok(fs.existsSync(path.join(root, 'build', 'icon.ico')));
 });
 
 test('renderer has a restrictive provider allowlist and safe markdown escaping', () => {

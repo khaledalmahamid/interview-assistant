@@ -15,3 +15,7 @@ Check the selected answer provider, model, and key. The app ignores greetings, f
 ## Development launch aborts
 
 Run `npm run check` first. If Electron exits with a native SIGABRT before a window appears, capture the macOS Console crash report and test the packaged app separately; this cannot be diagnosed by JavaScript syntax checks alone.
+
+## Windows packaging
+
+Run `npm run build:win` on Windows for the native ZIP workflow. Windows x64 packaging is validated by the Windows GitHub Actions runner; microphone permissions, device selection, and live providers still require manual Windows testing.
