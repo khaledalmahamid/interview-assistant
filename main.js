@@ -129,28 +129,47 @@ function credentialsFile() {
   return path.join(app.getPath("userData"), "credentials.bin");
 }
 
-function readCredentials() {
+async function readCredentials() {
   const file = credentialsFile();
-  if (!safeStorage.isEncryptionAvailable() || !fs.existsSync(file)) return {};
+  if (!(await safeStorage.isAsyncEncryptionAvailable()) || !fs.existsSync(file)) return {};
   try {
-    return JSON.parse(safeStorage.decryptString(fs.readFileSync(file)));
+    const decrypted = await safeStorage.decryptStringAsync(fs.readFileSync(file));
+    // decryptStringAsync reads data written by both the old synchronous API and
+    // the current asynchronous API. The object form is returned by Electron 45+.
+    const text = typeof decrypted === "string" ? decrypted : decrypted?.result;
+    if (!text) return {};
+    const credentials = JSON.parse(text);
+    if (decrypted?.shouldReEncrypt) await writeCredentials(credentials);
+    return credentials;
   } catch (_) {
     return {};
   }
 }
 
-function writeCredentials(credentials) {
-  if (!safeStorage.isEncryptionAvailable()) throw new Error("Secure credential storage is unavailable");
+async function writeCredentials(credentials) {
+  if (!(await safeStorage.isAsyncEncryptionAvailable())) throw new Error("Secure credential storage is unavailable");
   const file = credentialsFile();
-  const encrypted = safeStorage.encryptString(JSON.stringify(credentials));
+  const encrypted = await safeStorage.encryptStringAsync(JSON.stringify(credentials));
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, encrypted, { mode: 0o600 });
   fs.chmodSync(file, 0o600);
 }
 
 function readProfileDefaults() {
-  const file = path.join(__dirname, ".local", "profile-defaults.json");
-  try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch (_) { return null; }
+  // New installations intentionally start with an empty editable profile.
+  // Personal profile defaults must never ship in the distributable package.
+  return null;
+}
+
+function isTrustedRenderer(event) {
+  return Boolean(
+    win && !win.isDestroyed() && event?.sender === win.webContents &&
+    event.senderFrame?.url?.startsWith("file://")
+  );
+}
+
+function requireTrustedRenderer(event) {
+  if (!isTrustedRenderer(event)) throw new Error("Unauthorized renderer request");
 }
 
 // Safe send — never throw if the window/webContents was already destroyed.
@@ -262,16 +281,30 @@ app.whenReady().then(async () => {
     }
   });
 
-  ipcMain.handle("credentials:get", () => readCredentials());
-  ipcMain.handle("credentials:set", (_event, credentials) => {
+  ipcMain.handle("credentials:get", (event) => {
+    requireTrustedRenderer(event);
+    return readCredentials();
+  });
+  ipcMain.handle("credentials:set", (event, credentials) => {
+    requireTrustedRenderer(event);
     const allowed = ["keyGroq", "keyAnthropic", "keyOpenAI"];
-    const sanitized = Object.fromEntries(allowed.map((key) => [key, typeof credentials?.[key] === "string" ? credentials[key] : ""]));
+    const sanitized = Object.fromEntries(allowed.map((key) => {
+      const value = typeof credentials?.[key] === "string" ? credentials[key] : "";
+      return [key, value.length <= 512 ? value : ""];
+    }));
     writeCredentials(sanitized);
     return true;
   });
-  ipcMain.handle("profile:get-defaults", () => readProfileDefaults());
-  ipcMain.handle("window-layout:get", () => currentWindowLayout());
-  ipcMain.handle("window-layout:set", (_event, next) => {
+  ipcMain.handle("profile:get-defaults", (event) => {
+    requireTrustedRenderer(event);
+    return readProfileDefaults();
+  });
+  ipcMain.handle("window-layout:get", (event) => {
+    requireTrustedRenderer(event);
+    return currentWindowLayout();
+  });
+  ipcMain.handle("window-layout:set", (event, next) => {
+    requireTrustedRenderer(event);
     const nextLayout = validWindowLayout(next?.layout ?? windowLayout.layout);
     if (nextLayout === "custom" && windowLayout.layout !== "custom" && win && !win.isDestroyed()) {
       windowLayout.bounds = win.getBounds();
@@ -284,7 +317,8 @@ app.whenReady().then(async () => {
     applyWindowLayout();
     return currentWindowLayout();
   });
-  ipcMain.handle("window-layout:reset", () => {
+  ipcMain.handle("window-layout:reset", (event) => {
+    requireTrustedRenderer(event);
     windowLayout = { ...WINDOW_LAYOUT_DEFAULTS, bounds: { ...WINDOW_LAYOUT_DEFAULTS.bounds } };
     applyWindowLayout();
     return currentWindowLayout();

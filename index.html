@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.groq.com https://api.openai.com https://api.anthropic.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none';"/>
 <title>Interview Assistant</title>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&display=swap');
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 body{-webkit-user-select:none;user-select:none}
 input,textarea,.msg-text,.ai-text,.msg-body.ai,.msg-body.ai *{-webkit-user-select:text;user-select:text}
@@ -433,6 +433,20 @@ function saveConfig() {
   } catch(e) {}
 }
 
+// Bound provider requests so a network outage cannot leave the session busy forever.
+async function fetchWithTimeout(url, options = {}, timeoutMs = 30000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } catch (error) {
+    if (error?.name === 'AbortError') throw new Error('Provider request timed out');
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function applyTranscriptionUI() {
   document.body.classList.toggle('transcription-hidden', !config.showTranscription);
 }
@@ -856,7 +870,7 @@ async function callAnthropic(key, model, msgs, onToken) {
   const apiMsgs = msgs.map(m => ({ role: m.role, content: m.content }));
   // Anthropic requires the first message to be a 'user' turn.
   while (apiMsgs.length && apiMsgs[0].role !== 'user') apiMsgs.shift();
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    const res = await fetchWithTimeout('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
     // Newer Claude models think before answering and thinking counts toward max_tokens,
@@ -872,7 +886,7 @@ async function callAnthropic(key, model, msgs, onToken) {
 async function callOpenAI(key, model, msgs, onToken) {
   const apiMsgs = [{ role: 'system', content: buildSystemPrompt() },
     ...msgs.map(m => ({ role: m.role, content: m.content }))];
-  const res = await fetch('https://api.openai.com/v1/chat/completions', {
+  const res = await fetchWithTimeout('https://api.openai.com/v1/chat/completions', {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}` },
     body: JSON.stringify({ model, max_tokens: 1200, stream: true, messages: apiMsgs })
   });
@@ -885,7 +899,7 @@ async function callOpenAI(key, model, msgs, onToken) {
 async function callGroq(key, model, msgs, onToken) {
   const apiMsgs = [{ role: 'system', content: buildSystemPrompt() },
     ...msgs.map(m => ({ role: m.role, content: m.content }))];
-  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+  const res = await fetchWithTimeout('https://api.groq.com/openai/v1/chat/completions', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
     body: JSON.stringify({ model, max_tokens: 1200, stream: true, messages: apiMsgs })
@@ -916,7 +930,7 @@ async function transcribeWithGroq(audioBlob) {
   if (config.whisperLang === 'en') formData.append('prompt', TECHNICAL_TRANSCRIPTION_PROMPT);
   formData.append('response_format', 'verbose_json');
 
-  const res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
+  const res = await fetchWithTimeout('https://api.groq.com/openai/v1/audio/transcriptions', {
     method: 'POST',
     headers: { 'Authorization': `Bearer ${key}` },
     body: formData
@@ -939,7 +953,7 @@ async function transcribeWithOpenAI(audioBlob) {
   if (config.whisperLang) fd.append('language', config.whisperLang);
   if (config.whisperLang === 'en') fd.append('prompt', TECHNICAL_TRANSCRIPTION_PROMPT);
   fd.append('response_format', 'verbose_json');
-  const res = await fetch('https://api.openai.com/v1/audio/transcriptions', {
+  const res = await fetchWithTimeout('https://api.openai.com/v1/audio/transcriptions', {
     method: 'POST',
     headers: { 'Authorization': `Bearer ${key}` },
     body: fd

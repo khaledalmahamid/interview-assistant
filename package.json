@@ -2,7 +2,7 @@
   "name": "interview-assistant",
   "version": "2.3.0",
   "description": "Minimal macOS voice assistant for technical interview practice.",
-  "author": "pyk-boo",
+  "author": "Khaled Almahamid",
   "keywords": [
     "voice interview practice",
     "technical interview",
@@ -18,11 +18,17 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "build-mac": "electron-builder --mac"
+    "build-mac": "electron-builder --mac",
+    "test": "node --test tests/*.test.js",
+    "check": "node --check main.js && node --check preload.js && node --check tests/smoke.test.js && npm test",
+    "audit": "npm audit --omit=optional"
+  },
+  "engines": {
+    "node": ">=18"
   },
   "devDependencies": {
-    "electron": "^28.3.3",
-    "electron-builder": "^24.0.0"
+    "electron": "^45.8.1",
+    "electron-builder": "^26.18.0"
   },
   "build": {
     "appId": "com.ai.interviewassistant",

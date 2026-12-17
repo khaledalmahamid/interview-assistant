@@ -35,3 +35,10 @@ desktop.ini
 *.local.json
 *.local.jsonl
 *.session.json
+
+# Test and coverage output
+coverage/
+.nyc_output/
+
+# Local release notes and generated reports
+*.log
